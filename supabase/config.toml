@@ -1,0 +1,16 @@
+# Yerel geliştirme ayarları. Canlı projedeki Auth ayarları panelden aynı şekilde yapılmalıdır.
+project_id = "kime_cikti"
+
+[api]
+port = 54321
+# private şeması bilerek burada değil: API üzerinden çağrılamaz.
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
