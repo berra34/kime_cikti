@@ -80,12 +80,35 @@ await supabase.rpc('join_group', { p_invite_code, p_display_name })
 
 **Dikkat:** Yetkisiz bir `update` veya `delete` hata vermez, sıfır satır etkiler. Sonucu anlamak için `.select()` ekleyip dönen satırı kontrol edin.
 
+## Çekiliş (K05)
+
+```ts
+// Yalnızca grup sahibi, yalnızca lobby durumunda. Sıra önemsizdir, yasak iki yönlüdür.
+await supabase.rpc('add_exclusion', { p_group_id, p_user_1, p_user_2 })
+await supabase.rpc('remove_exclusion', { p_group_id, p_user_1, p_user_2 })
+
+// Yalnızca grup sahibi. Sonuç döndürmez; başarılıysa grup drawn olur.
+await supabase.rpc('draw_names', { p_group_id })
+
+// Her üye yalnızca kendi sonucunu alır. Tek elemanlı dizi döner:
+// [{ receiver_id, receiver_name, wanted: string[], unwanted: string[] }]
+await supabase.rpc('get_my_assignment', { p_group_id })
+```
+
+Çekiliş en az 3 kişi ister. 3 kişilik grupta ise herkes kendi sonucundan diğer eşleşmeleri çıkarabilir; gerçek gizlilik için en az 4 kişi gerekir.
+
 ## Hatalar
 
 | `error` | Anlamı |
 |---|---|
 | `message: INVALID_INVITE` | Davet kodu geçersiz |
 | `message: GROUP_LOCKED` | Çekiliş yapıldı, gruba katılınamaz |
+| `message: NOT_OWNER` | İşlemi yalnızca grup sahibi yapabilir (grup yoksa da bu döner) |
+| `message: NOT_MEMBER` | Çağıran grubun üyesi değil |
+| `message: NOT_DRAWN` | Çekiliş henüz yapılmadı |
+| `message: ALREADY_DRAWN` | Çekiliş zaten yapıldı |
+| `message: NOT_ENOUGH_MEMBERS` | Grupta 3 kişiden az var |
+| `message: DRAW_IMPOSSIBLE` | Yasaklar yüzünden geçerli dağılım yok |
 | `code: 23514` | Alan kuralı ihlali (boş veya uzun metin, negatif bütçe) |
 | `code: 23503` | Kişi o grubun üyesi değil |
 | `code: 42501` | Giriş yapılmamış veya yetki yok |
