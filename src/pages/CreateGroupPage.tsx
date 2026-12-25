@@ -1,134 +1,121 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import {
-  AlertCircle,
-  ArrowLeft,
-  Calendar,
-  Sparkles,
-  Users,
-  Wallet,
-} from 'lucide-react'
-import { createGroup, getCurrentUser } from '../lib/groupService'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, Gift } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import { createGroup } from '../lib/groupService'
 
 export function CreateGroupPage() {
+  const { user, loading: authLoading } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [budget, setBudget] = useState('')
-  const [eventDate, setEventDate] = useState('2026-12-31')
-  const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = (e: FormEvent) => {
+  const [name, setName] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [budget, setBudget] = useState('')
+  const [giftAt, setGiftAt] = useState('2026-12-31T20:00')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  if (authLoading) {
+    return <div className="py-16 text-center text-emerald-200/70">Yükleniyor...</div>
+  }
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
 
-    const user = getCurrentUser()
-    if (!user) {
-      navigate('/login?redirect=/groups/new')
+    if (!name.trim() || name.trim().length > 80) {
+      setError('Grup adı 1 ile 80 karakter arasında olmalıdır.')
+      return
+    }
+    if (!displayName.trim() || displayName.trim().length > 50) {
+      setError('Görünen adın 1 ile 50 karakter arasında olmalıdır.')
       return
     }
 
-    if (name.trim().length < 3) {
-      setError('Grup adı en az 3 karakter olmalıdır.')
+    let parsedBudget: number | null = null
+    if (budget.trim() !== '') {
+      const num = Number(budget)
+      if (Number.isNaN(num) || num < 0) {
+        setError('Bütçe 0 veya pozitif bir sayı olmalıdır.')
+        return
+      }
+      parsedBudget = num
+    }
+
+    const dateObj = new Date(giftAt)
+    if (!giftAt || Number.isNaN(dateObj.getTime())) {
+      setError('Geçerli bir hediye günü ve saati seçin.')
       return
     }
 
-    if (!budget.trim()) {
-      setError('Lütfen bir hediye bütçesi belirleyin (örn: 500 TL).')
-      return
+    setSubmitting(true)
+    try {
+      const group = await createGroup({
+        name,
+        displayName,
+        giftAt: dateObj.toISOString(),
+        budget: parsedBudget,
+      })
+      navigate(`/groups/${group.id}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Grup oluşturulamadı.')
+    } finally {
+      setSubmitting(false)
     }
-
-    if (!eventDate) {
-      setError('Lütfen hediyeleşme tarihini seçin.')
-      return
-    }
-
-    const group = createGroup({ name, budget, eventDate }, user)
-    navigate(`/groups/${group.id}`)
   }
-
   return (
-    <div className="max-w-lg mx-auto space-y-6">
-      <Link
-        to="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm text-emerald-200/80 hover:text-white transition"
-      >
+    <div className="max-w-xl mx-auto space-y-5">
+      <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-emerald-200/75 hover:text-amber-300 transition">
         <ArrowLeft className="w-4 h-4" />
         Gruplarıma Dön
       </Link>
 
-      <div className="rounded-3xl border border-emerald-800/70 bg-pine-900/80 p-6 sm:p-8 shadow-2xl">
+      <div className="rounded-3xl bg-pine-900/80 border border-emerald-800/70 p-6 sm:p-8 shadow-xl">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-11 h-11 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-amber-400" />
+            <Gift className="w-5 h-5 text-red-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Yeni Grup Oluştur</h1>
-            <p className="text-sm text-emerald-100/70">
-              Çekiliş kurallarını belirle ve davet linkini al.
-            </p>
+            <h1 className="text-xl sm:text-2xl font-bold text-white">Yeni Grup Kur</h1>
+            <p className="text-xs text-emerald-200/70">Grubu oluşturduktan sonra davet linkini paylaşabilirsin.</p>
           </div>
         </div>
 
         {error && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/50 p-3 text-sm text-red-200">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <div className="mb-4 flex items-start gap-2 rounded-xl bg-red-950/60 border border-red-500/40 p-3 text-sm text-red-200">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-emerald-100 mb-1.5">
-              Grup Adı *
-            </label>
-            <div className="relative">
-              <Users className="w-4 h-4 text-emerald-400/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Örn: Bilgisayar Mühendisliği Yılbaşı 2027"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-pine-950 border border-emerald-800 text-white placeholder:text-emerald-200/40 focus:outline-none focus:border-amber-400"
-              />
-            </div>
+            <label className="block text-xs font-medium text-emerald-200/80 mb-1.5">Grup Adı *</label>
+            <input type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn: Bizim Ekip Yılbaşı 2026" className="w-full px-3.5 py-2.5 rounded-xl bg-pine-950 border border-emerald-800/80 text-white placeholder:text-emerald-200/40 focus:outline-none focus:border-amber-400" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-emerald-100 mb-1.5">
-              Hediye Bütçesi *
-            </label>
-            <div className="relative">
-              <Wallet className="w-4 h-4 text-emerald-400/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                placeholder="Örn: 300 - 500 TL"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-pine-950 border border-emerald-800 text-white placeholder:text-emerald-200/40 focus:outline-none focus:border-amber-400"
-              />
+            <label className="block text-xs font-medium text-emerald-200/80 mb-1.5">Bu Gruptaki Görünen Adın *</label>
+            <input type="text" required maxLength={50} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Örn: Buğra" className="w-full px-3.5 py-2.5 rounded-xl bg-pine-950 border border-emerald-800/80 text-white placeholder:text-emerald-200/40 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-emerald-200/80 mb-1.5">Hediye Günü ve Saati *</label>
+              <input type="datetime-local" required value={giftAt} onChange={(e) => setGiftAt(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-pine-950 border border-emerald-800/80 text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-emerald-200/80 mb-1.5">Bütçe Limiti (TL, isteğe bağlı)</label>
+              <input type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Örn: 500" className="w-full px-3.5 py-2.5 rounded-xl bg-pine-950 border border-emerald-800/80 text-white placeholder:text-emerald-200/40 focus:outline-none focus:border-amber-400" />
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-emerald-100 mb-1.5">
-              Hediye Günü Tarihi *
-            </label>
-            <div className="relative">
-              <Calendar className="w-4 h-4 text-emerald-400/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-pine-950 border border-emerald-800 text-white focus:outline-none focus:border-amber-400"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold transition shadow-lg shadow-red-950/40 cursor-pointer"
-          >
-            Grubu Oluştur
+          <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white font-semibold transition cursor-pointer mt-2">
+            {submitting ? 'Oluşturuluyor...' : 'Grubu Oluştur'}
           </button>
         </form>
       </div>
