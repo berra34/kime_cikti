@@ -87,8 +87,8 @@ test('çekilişten sonra üye eklenemez ve silinemez, ama grup silinebilir', asy
   await db.query(`delete from public.groups where id = $1`, [id]);
 });
 
-// Modüller açılana kadar hiçbir tablo okunamaz. K03 bazılarını bilerek açar.
-const CLOSED = TABLES;
+// Bu tablolar istemciye hiçbir zaman doğrudan açılmaz.
+const CLOSED = ['assignments', 'messages', 'gift_status', 'guesses'];
 for (const table of CLOSED) {
   test(`${table} doğrudan sorguya kapalı`, async () => {
     for (const client of [anonClient(), users[0].client]) {

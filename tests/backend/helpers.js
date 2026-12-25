@@ -35,3 +35,19 @@ export async function newUser() {
 }
 
 export const futureDate = () => new Date(Date.now() + 7 * 86_400_000).toISOString();
+
+export async function createGroup(user) {
+  const { data, error } = await user.client.rpc('create_group', {
+    p_name: 'Yılbaşı', p_display_name: 'Sahip', p_gift_at: futureDate(),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function joinGroup(user, group, displayName = 'Üye') {
+  const { data, error } = await user.client.rpc('join_group', {
+    p_invite_code: group.invite_code, p_display_name: displayName,
+  });
+  if (error) throw error;
+  return data;
+}

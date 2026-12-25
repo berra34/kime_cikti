@@ -43,3 +43,49 @@ Frontend ile backend'in ortak dili. Tablo, alan veya fonksiyon değişirse bu do
 
 - `messages` alıcıyı tutmaz; alıcı `assignments` üzerinden bulunur. `giver_id` gönderenin kimliğidir, **alıcıya dönen veride bulunmamalıdır**.
 - `assignments`, `messages`, `gift_status` ve `guesses` tablolarına `select` yetkisi vermeyin. Yalnızca gerekli alanları döndüren `security definer` fonksiyon yazın.
+
+## Giriş (K03)
+
+Giriş yöntemi e-posta ve şifredir (en az 8 karakter). Kullanıcı sonraki günlerde ve başka cihazda aynı bilgilerle hesabına döner. Anonim giriş kapalıdır.
+
+```ts
+await supabase.auth.signUp({ email, password })
+await supabase.auth.signInWithPassword({ email, password })
+await supabase.auth.signOut()
+```
+
+## Grup fonksiyonları (K03)
+
+```ts
+// Grubu kurar, çağıranı sahibi ve ilk üyesi yapar. p_budget isteğe bağlıdır.
+const { data: group, error } = await supabase.rpc('create_group', {
+  p_name, p_display_name, p_gift_at, p_budget,
+})
+
+// Davet kodunu grubun invite_code alanından alın; linki frontend oluşturur.
+// Zaten üye olan kişi için hata vermez, grubu döndürür.
+await supabase.rpc('join_group', { p_invite_code, p_display_name })
+```
+
+İkisi de `groups` satırını döndürür.
+
+## Doğrudan tablo işlemleri (K03)
+
+| Tablo | Kim neyi yapabilir |
+|---|---|
+| `groups` | Üyeler okur. Sahibi `name`, `budget`, `gift_at` alanlarını `lobby` ve `drawn` durumunda değiştirir |
+| `group_members` | Üyeler birbirini okur. Herkes yalnızca kendi `display_name` alanını değiştirir |
+| `wishlists` | Herkes yalnızca kendi satırlarını okur, ekler, değiştirir ve siler. `user_id` göndermeyin, otomatik dolar |
+| `exclusions` | Yalnızca grup sahibi okur |
+
+**Dikkat:** Yetkisiz bir `update` veya `delete` hata vermez, sıfır satır etkiler. Sonucu anlamak için `.select()` ekleyip dönen satırı kontrol edin.
+
+## Hatalar
+
+| `error` | Anlamı |
+|---|---|
+| `message: INVALID_INVITE` | Davet kodu geçersiz |
+| `message: GROUP_LOCKED` | Çekiliş yapıldı, gruba katılınamaz |
+| `code: 23514` | Alan kuralı ihlali (boş veya uzun metin, negatif bütçe) |
+| `code: 23503` | Kişi o grubun üyesi değil |
+| `code: 42501` | Giriş yapılmamış veya yetki yok |
