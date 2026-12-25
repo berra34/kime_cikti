@@ -25,12 +25,11 @@ export function GroupDetailPage() {
   useEffect(() => {
     if (!user || !id) return
     let active = true
-    setLoading(true)
-    setError(null)
     Promise.all([getGroupById(id), getGroupMembers(id), getMyWishlist(id)])
       .then(([g, m, w]) => {
         if (!active) return
         setGroup(g)
+        setError(null)
         setMembers(m)
         setWishlist(w)
       })

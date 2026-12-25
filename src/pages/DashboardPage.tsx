@@ -33,9 +33,10 @@ export function DashboardPage() {
   }
 
   useEffect(() => {
-    if (user) {
-      loadGroups()
-    }
+    if (!user) return
+    let active = true
+    getMyGroups().then((d) => { if (active) { setGroups(d); setError(null) } }).catch((e) => { if (active) setError(e instanceof Error ? e.message : 'Gruplar yüklenemedi.') }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [user])
 
   if (authLoading) {
