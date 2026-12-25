@@ -6,7 +6,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { CreateGroupPage } from './pages/CreateGroupPage'
 import { JoinGroupPage } from './pages/JoinGroupPage'
 import { GroupDetailPage } from './pages/GroupDetailPage'
-
+import { GuessGamePage } from './pages/GuessGamePage'
 
 function App() {
   return (
@@ -20,7 +20,7 @@ function App() {
           <Route path="/join" element={<JoinGroupPage />} />
           <Route path="/join/:code" element={<JoinGroupPage />} />
           <Route path="/groups/:id" element={<GroupDetailPage />} />
-          
+          <Route path="/groups/:id/game" element={<GuessGamePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

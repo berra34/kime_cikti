@@ -9,7 +9,7 @@ import {
   Crown,
   Gift,
   Plus,
-  
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Trash2,
@@ -112,7 +112,13 @@ export function GroupDetailPage() {
           Gruplarıma Dön
         </Link>
 
-        
+        <Link
+          to={`/groups/${group.id}/game`}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition shadow-md shadow-red-950/40"
+        >
+          <Sparkles className="w-4 h-4 text-amber-300" />
+          Tahmin Oyunu & Sonuçlar
+        </Link>
       </div>
 
       <section className="rounded-3xl border border-emerald-800/70 bg-pine-900/80 p-6 sm:p-8 space-y-5">
