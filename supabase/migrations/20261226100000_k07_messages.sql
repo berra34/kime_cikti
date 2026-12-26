@@ -20,7 +20,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_status text;
-  v_clean text := btrim(coalesce(p_question, ''));
+  v_clean text := btrim(coalesce(p_question, ''), E' \t\r\n');
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = '42501';
@@ -145,7 +145,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_clean text := btrim(coalesce(p_answer, ''));
+  v_clean text := btrim(coalesce(p_answer, ''), E' \t\r\n');
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = '42501';
