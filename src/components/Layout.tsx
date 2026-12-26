@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { Gift, LayoutGrid, LogOut, Sparkles } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 
 export function Layout({ children }: { children?: ReactNode }) {
   const { user, signOut } = useAuth()

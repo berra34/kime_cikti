@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Calendar, Check, Copy, Crown, Gift, Plus, Trash2, Users, Wallet } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { addWishlistItem, getGroupById, getGroupMembers, getMyWishlist, removeWishlistItem } from '../lib/groupService'
 import { HintTemplates } from '../components/HintTemplates'
 import type { Group, GroupMember, WishlistItem, WishlistKind } from '../types'
@@ -11,6 +11,14 @@ export function GroupDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
 
+  if (authLoading) return <div className="py-16 text-center text-emerald-200/70">Yükleniyor...</div>
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  if (!id) return <div className="py-16 text-center text-red-300">Grup bulunamadı.</div>
+
+  return <GroupDetailContent key={`${user.id}-${id}`} id={id} />
+}
+
+function GroupDetailContent({ id }: { id: string }) {
   const [group, setGroup] = useState<Group | null>(null)
   const [members, setMembers] = useState<GroupMember[]>([])
   const [wishlist, setWishlist] = useState<WishlistItem[]>([])
@@ -23,7 +31,6 @@ export function GroupDetailPage() {
   const [savingItem, setSavingItem] = useState(false)
 
   useEffect(() => {
-    if (!user || !id) return
     let active = true
     Promise.all([getGroupById(id), getGroupMembers(id), getMyWishlist(id)])
       .then(([g, m, w]) => {
@@ -41,10 +48,8 @@ export function GroupDetailPage() {
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [user, id])
+  }, [id])
 
-  if (authLoading) return <div className="py-16 text-center text-emerald-200/70">Yükleniyor...</div>
-  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />
   if (loading) return <div className="py-16 text-center text-emerald-200/70">Grup yükleniyor...</div>
   if (!group) return <div className="py-16 text-center text-red-300">{error || 'Grup bulunamadı.'}</div>
 
@@ -58,7 +63,7 @@ export function GroupDetailPage() {
 
   const handleAddItem = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!itemText.trim() || !id) return
+    if (!itemText.trim()) return
     setSavingItem(true)
     setError(null)
     try {

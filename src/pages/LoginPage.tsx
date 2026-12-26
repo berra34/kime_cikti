@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AlertCircle, Gift, Lock, Mail } from 'lucide-react'
 import { signInWithEmail, signUpWithEmail } from '../lib/authService'
 import { isSupabaseConfigured } from '../lib/supabase'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 
 export function LoginPage() {
   const { user } = useAuth()

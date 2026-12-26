@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Gift, KeyRound, ShieldCheck, Sparkles, Users } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 
 export function HomePage() {
   const { user } = useAuth()

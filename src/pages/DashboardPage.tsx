@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Calendar, Crown, Gift, KeyRound, Plus, Wallet } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { getMyGroups } from '../lib/groupService'
 import type { Group, GroupStatus } from '../types'
 
