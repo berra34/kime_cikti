@@ -1,7 +1,8 @@
 # Backend güvenlik testi sonuçları (K11)
 
-Tarih: 24 Aralık 2026. Ortam: yerel Supabase (Postgres 17, gerçek Auth ve API). Kapsam: K02, K03, K05.
-Sonuç: 54 testin tamamı başarılı. Çalıştırma adımları: [`tests/backend/README.md`](../tests/backend/README.md).
+Tarih: 26 Aralık 2026. Ortam: yerel Supabase (Postgres 17, gerçek Auth ve API). Kapsam: K02, K03, K05, K07, K08, K09.
+Test edilen kod: `develop` (`851e95f`) + #26 (`7665260`), #27 (`14b1304`) ve #28 (`9fdad2d`). Bu PR'lar değişirse testler yeniden çalıştırılmalıdır.
+Sonuç: 88 testin tamamı başarılı. **Karar bekleyen 1 bulgu var** (aşağıda). Çalıştırma adımları: [`tests/backend/README.md`](../tests/backend/README.md).
 
 | Kontrol | Sonuç |
 |---|---|
@@ -15,19 +16,36 @@ Sonuç: 54 testin tamamı başarılı. Çalıştırma adımları: [`tests/backen
 | Eş zamanlı çekiliş, katılma ve yasak ekleme (her yarış 10 kez) | Başarılı |
 | Repoda ve git geçmişinde gizli anahtar yok | Başarılı |
 | `messages` tablosu istemciye kapalı | Başarılı |
-| Gizli soru-cevap akışının erişim testleri | **Bekliyor: K07 henüz yazılmadı** |
+| K07: hiçbir yanıtta gönderen kimliği yok; mesajı yalnızca göndereni ve alıcısı görür, yalnızca alıcısı cevaplar | Başarılı |
+| K07: hata yanıtı bir mesajın var olup olmadığını ele vermez; farklı grupların mesajları karışmaz | Başarılı |
+| K08: kişi yalnızca kendi hazırlık durumunu görür ve değiştirir; toplu ilerleme yalnızca iki sayı döndürür ve doğru sayar | Başarılı |
+| K09: tahmin aşaması `gift_at` öncesinde başlamaz; aşamalar atlanamaz, geri alınamaz, yalnızca sahibi ilerletir | Başarılı (bulguya bakın) |
+| K09: açıklamadan önce sahip dahil kimse eşleşmeleri, başkasının tahminini veya tahmininin doğruluğunu göremez | Başarılı |
+| K09: eş zamanlı başlatma, açıklama ve tahmin; açıklama sürerken gelen tahmin reddedilir | Başarılı |
+
+## Karar bekleyen bulgu: sahip, hediye tarihini geçmişe çekip eşleşmeleri erken açıklayabiliyor
+
+Grup sahibi `drawn` durumunda `gift_at` alanını değiştirebilir (K03). Tarihi geçmişe alırsa `start_guessing_phase` tarih kontrolünü geçer, ardından `reveal_matches` bütün eşleşmeleri açar. Yerel ortamda API üzerinden doğrulandı.
+
+- **Etkisi:** Tarih kontrolü sahibe karşı koruma sağlamaz. Sahip bunu gizlice yapamaz: grubun durumu ve tarihi bütün üyelere görünür, açıklama geri alınamaz.
+- **Neden düzeltilmedi:** Tarihin çekilişten sonra değişebilmesi bilinçli bir K03 kuralıdır; nasıl sınırlanacağı ürün kararıdır.
+- **Seçenekler:** çekilişten sonra tarihi kilitlemek; yalnızca ileri almaya izin vermek; bu davranışı kabul etmek.
 
 ## Testlerin güvenilirliği
 
 Korumalar yerel veritabanında tek tek bilerek bozuldu; her seferinde en az bir test hata verdi: çekiliş kilidi, katılma kilidi, iki yönlü yasak, sahip kontrolü, `assignments` erişimi, `group_members` erişimi.
 
+K07-K09 için aynı işlem 12 korumayla yapıldı, hepsi yakalandı: mesajlarda alıcı ve gönderen filtresi, cevaplama yetkisi, kendi hazırlık durumu filtresi, paketlenen sayımı, ilerlemede üyelik kontrolü, tarih kontrolü, başlatma ve tahmin kilitleri, açıklamada sahip kontrolü, açıklama öncesi sonuç engeli, kendi tahmini filtresi.
+
 ## Kapsam dışı ve bilinen sınırlar
 
-- Canlı Supabase projesi test edilmedi; henüz oluşturulmadı.
+- Bu testler canlı Supabase projesinde çalıştırılmadı.
+- Arayüz bileşenleri test edilmedi; kapsam veritabanı ve API'dir.
+- Toplu ilerleme sayısını sürekli izleyen biri, sayının arttığı anı başka bilgilerle birleştirip kimin paketlediğini tahmin edebilir.
 - E-posta doğrulaması kapalı olduğu için kişi, kendisine ait olmayan bir e-postayla kayıt olabilir. Grup erişimi e-postaya değil davet koduna bağlıdır. "Şifremi unuttum" akışı SMTP gerektirir.
 - Supabase panelini veya `service_role` anahtarını kullanabilen proje yöneticileri eşleşmeleri görebilir.
 - Çok sayıda yasak veya 3 kişilik grup, eşleşmelerin mantıkla tahmin edilmesine yol açabilir.
 
 ## Yeni modül eklerken
 
-K07, K08 ve K09 yeni bir yetki açtığında `k11-security.test.js` içindeki yetki listesi testleri hata verir. Bu beklenen davranıştır: yeni yetkiyi listeye bilinçli olarak ekleyin ve erişim testini yazın.
+Yeni bir modül yetki açtığında `k11-security.test.js` içindeki yetki listesi testleri hata verir. Bu beklenen davranıştır: yeni yetkiyi listeye bilinçli olarak ekleyin ve erişim testini yazın.
