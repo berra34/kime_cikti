@@ -27,7 +27,7 @@ begin
     raise exception 'NOT_MEMBER';
   end if;
 
-  select gs.state, gs.updated_at
+  select gs.state::text, gs.updated_at
     into v_state, v_updated_at
   from public.gift_status gs
   where gs.group_id = p_group_id
@@ -74,18 +74,18 @@ begin
     raise exception 'NOT_DRAWN';
   end if;
 
-  if p_state not in ('not_selected', 'selected', 'bought', 'wrapped') then
+  if p_state is null or p_state not in ('not_selected', 'selected', 'bought', 'wrapped') then
     raise exception 'INVALID_GIFT_STATE' using errcode = '23514';
   end if;
 
   return query
   insert into public.gift_status (group_id, giver_id, state, updated_at)
-  values (p_group_id, v_uid, p_state, now())
+  values (p_group_id, v_uid, p_state::public.gift_state, now())
   on conflict (group_id, giver_id)
   do update set
     state = excluded.state,
     updated_at = excluded.updated_at
-  returning gift_status.state, gift_status.updated_at;
+  returning gift_status.state::text, gift_status.updated_at;
 end;
 $$;
 
@@ -121,7 +121,7 @@ begin
     (select count(*)::integer
      from public.gift_status gs
      where gs.group_id = p_group_id
-       and gs.state = 'wrapped') as wrapped_count;
+       and gs.state = 'wrapped'::public.gift_state) as wrapped_count;
 end;
 $$;
 
