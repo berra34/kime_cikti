@@ -76,6 +76,7 @@ export function DrawPanel({ groupId, status, isOwner, onStatusChange }: DrawPane
   const [skipAnimation, setSkipAnimation] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [animateResult, setAnimateResult] = useState(true)
 
   const [user1, setUser1] = useState('')
   const [user2, setUser2] = useState('')
@@ -161,6 +162,7 @@ export function DrawPanel({ groupId, status, isOwner, onStatusChange }: DrawPane
       const result = await getMyAssignment(groupId)
       setAssignment(result)
       setIsGiftOpened(skipAnimation)
+      setAnimateResult(!skipAnimation)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Çekiliş başlatılamadı.')
     } finally {
@@ -173,6 +175,7 @@ export function DrawPanel({ groupId, status, isOwner, onStatusChange }: DrawPane
     setIsGiftOpened(true)
 
     const shouldSkip = bypassAnimation || skipAnimation
+    setAnimateResult(!shouldSkip)
     if (soundEnabled && !shouldSkip) {
       playRevealSound()
     }
@@ -411,7 +414,7 @@ export function DrawPanel({ groupId, status, isOwner, onStatusChange }: DrawPane
           </button>
         </div>
       ) : (
-        <div className="k06-result-stage mt-3 space-y-4 text-left">
+        <div className={`${animateResult ? 'k06-result-stage ' : ''}mt-3 space-y-4 text-left`}>
           <div className="rounded-2xl border border-amber-200/40 bg-[#091c15]/75 p-4 text-center">
             <span className="block text-xs text-emerald-100/70">Hediye alacağın kişi</span>
             <strong className="mt-1 block text-3xl font-extrabold text-amber-200">
