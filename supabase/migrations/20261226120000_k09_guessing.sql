@@ -25,7 +25,8 @@ begin
   select g.owner_id, g.status, g.gift_at
     into v_owner_id, v_status, v_gift_at
   from public.groups g
-  where g.id = p_group_id;
+  where g.id = p_group_id
+  for update;
 
   if v_owner_id is null or v_owner_id <> v_uid then
     raise exception 'NOT_OWNER';
@@ -78,7 +79,8 @@ begin
 
   select g.status into v_status
   from public.groups g
-  where g.id = p_group_id;
+  where g.id = p_group_id
+  for update;
 
   if v_status is null then
     raise exception 'NOT_MEMBER';
@@ -167,7 +169,8 @@ begin
   select g.owner_id, g.status
     into v_owner_id, v_status
   from public.groups g
-  where g.id = p_group_id;
+  where g.id = p_group_id
+  for update;
 
   if v_owner_id is null or v_owner_id <> v_uid then
     raise exception 'NOT_OWNER';
