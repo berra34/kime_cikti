@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Calendar, Check, Copy, Crown, Gift, Plus, Trash2, Users, Wallet } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { addWishlistItem, getGroupById, getGroupMembers, getMyWishlist, removeWishlistItem } from '../lib/groupService'
+import { supabase } from '../lib/supabase'
 import { HintTemplates } from '../components/HintTemplates'
 import { DrawPanel } from '../components/DrawPanel'
 import { GiftProgressPanel } from '../components/GiftProgressPanel'
@@ -60,6 +61,83 @@ function GroupDetailContent({ id, currentUserId }: { id: string; currentUserId: 
       })
     return () => { active = false }
   }, [id])
+
+  const groupStatus = group?.status
+
+  useEffect(() => {
+    if (!groupStatus || groupStatus === 'revealed') return
+    let active = true
+
+    const syncGroup = async () => {
+      try {
+        const [latestGroup, latestMembers] = await Promise.all([
+          getGroupById(id),
+          getGroupMembers(id),
+        ])
+        if (!active) return
+        if (latestGroup) {
+          setGroup((prev) => {
+            if (!prev) return latestGroup
+            if (
+              prev.status === latestGroup.status &&
+              prev.gift_at === latestGroup.gift_at &&
+              prev.name === latestGroup.name
+            ) {
+              return prev
+            }
+            return latestGroup
+          })
+        }
+        setMembers((prev) => {
+          if (
+            prev.length === latestMembers.length &&
+            prev.every((m, idx) => m.user_id === latestMembers[idx]?.user_id)
+          ) {
+            return prev
+          }
+          return latestMembers
+        })
+      } catch {
+        // Arka plan senkronizasyon hatası ekranı etkilemesin
+      }
+    }
+
+    const channel = supabase
+      .channel(`group-sync-${id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${id}` },
+        () => {
+          void syncGroup()
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'group_members', filter: `group_id=eq.${id}` },
+        () => {
+          void syncGroup()
+        }
+      )
+      .subscribe()
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncGroup()
+      }
+    }, 4000)
+
+    const handleFocus = () => {
+      void syncGroup()
+    }
+    window.addEventListener('focus', handleFocus)
+
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', handleFocus)
+      void supabase.removeChannel(channel)
+    }
+  }, [id, groupStatus])
 
   if (loading) return <div className="py-16 text-center text-emerald-200/70">Grup yükleniyor...</div>
   if (!group) return <div className="py-16 text-center text-red-300">{error || 'Grup bulunamadı.'}</div>
