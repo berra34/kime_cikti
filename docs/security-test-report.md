@@ -2,7 +2,7 @@
 
 Tarih: 27 Aralık 2026. Ortam: yerel Supabase (Postgres 17, gerçek Auth ve API). Kapsam: K02, K03, K05, K07, K08, K09. K06 yeni bir veritabanı fonksiyonu eklemez, K05 fonksiyonlarını kullanır.
 Test edilen kod: `develop` (`851e95f`) + #25 (`7b1a41f`), #26 (`7665260`), #27 (`14b1304`) ve #28 (`8fdb48d`). Bu PR'lar değişirse testler yeniden çalıştırılmalıdır.
-Sonuç: 88 testin tamamı başarılı. **Karar bekleyen 1 bulgu var** (aşağıda). Çalıştırma adımları: [`tests/backend/README.md`](../tests/backend/README.md).
+Sonuç: 95 testin tamamı başarılı; 7 tanesi Berra'nın incelemede yazdığı bağımsız testlerdir (`review-k08-k09.test.js`). **Karar bekleyen 1 bulgu var** (aşağıda). Çalıştırma adımları: [`tests/backend/README.md`](../tests/backend/README.md).
 
 | Kontrol | Sonuç |
 |---|---|
