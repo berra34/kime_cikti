@@ -1,0 +1,298 @@
+.k08-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  background: radial-gradient(circle at top, #1b4332 0%, #0d261c 55%, #07140f 100%);
+  color: #fff8f0;
+  font-family: system-ui, -apple-system, sans-serif;
+  box-sizing: border-box;
+}
+
+.k08-card {
+  width: 100%;
+  max-width: 480px;
+  background: rgba(16, 42, 32, 0.82);
+  border: 1.5px solid rgba(181, 23, 30, 0.5);
+  border-radius: 24px;
+  padding: 24px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), 0 0 30px rgba(155, 17, 30, 0.16);
+  box-sizing: border-box;
+}
+
+.k08-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.k08-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe599;
+  background: rgba(155, 17, 30, 0.4);
+  border: 1px solid rgba(255, 229, 153, 0.3);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.privacy-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d8f3dc;
+  background: rgba(45, 106, 79, 0.5);
+  border: 1px solid rgba(116, 198, 157, 0.35);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.k08-card h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  text-align: center;
+  color: #fff8f0;
+}
+
+.subtitle {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: rgba(255, 248, 240, 0.78);
+}
+
+/* Yılbaşı ağacı alanı */
+.tree-section {
+  background: rgba(9, 28, 21, 0.7);
+  border: 1px solid rgba(82, 183, 136, 0.28);
+  border-radius: 18px;
+  padding: 18px 16px 14px;
+  margin-bottom: 18px;
+}
+
+.tree-wrapper {
+  position: relative;
+  width: 210px;
+  height: 195px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tree-star {
+  position: absolute;
+  top: 0;
+  font-size: 26px;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px rgba(255, 229, 153, 0.45));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.tree-star.star-glow {
+  transform: scale(1.2);
+  filter: drop-shadow(0 0 16px rgba(255, 229, 153, 0.95));
+}
+
+.tree-tier {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tier-1 {
+  top: 22px;
+  border-width: 0 46px 56px 46px;
+  border-color: transparent transparent #2d6a4f transparent;
+  z-index: 3;
+}
+
+.tier-2 {
+  top: 56px;
+  border-width: 0 64px 68px 64px;
+  border-color: transparent transparent #1f5c41 transparent;
+  z-index: 2;
+}
+
+.tier-3 {
+  top: 94px;
+  border-width: 0 84px 76px 84px;
+  border-color: transparent transparent #14452f transparent;
+  z-index: 1;
+}
+
+.tree-trunk {
+  width: 26px;
+  height: 26px;
+  background: #6c432b;
+  border-radius: 3px;
+  z-index: 0;
+}
+
+.tree-light {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  transition: all 0.35s ease;
+}
+
+.tree-light.off {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+
+.tree-light.on {
+  background: var(--light-color);
+  box-shadow: 0 0 10px 3px var(--light-color), 0 0 20px 6px rgba(255, 229, 153, 0.28);
+  animation: twinkle 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes twinkle {
+  from {
+    transform: translate(-50%, -50%) scale(0.95);
+    opacity: 0.85;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.12);
+    opacity: 1;
+  }
+}
+
+/* İlerleme çubuğu */
+.progress-box {
+  background: rgba(16, 42, 32, 0.65);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.progress-header strong {
+  color: #ffe599;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #52b788, #ffe599, #b5171e);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.group-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(216, 243, 220, 0.82);
+}
+
+/* Durum seçici */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #ffe599;
+}
+
+.saved-toast {
+  font-size: 12px;
+  font-weight: 700;
+  color: #95d5b2;
+  background: rgba(45, 106, 79, 0.45);
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.status-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.status-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(82, 183, 136, 0.28);
+  background: rgba(9, 28, 21, 0.65);
+  color: #fff8f0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.status-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 229, 153, 0.5);
+}
+
+.status-card.active {
+  background: linear-gradient(135deg, rgba(181, 23, 30, 0.42), rgba(45, 106, 79, 0.48));
+  border: 1.5px solid #ffe599;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.status-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.status-text strong {
+  font-size: 14px;
+  color: #fff8f0;
+}
+
+.status-text span {
+  font-size: 12px;
+  color: rgba(255, 248, 240, 0.68);
+}
+
+.status-check {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffe599;
+  width: 20px;
+  text-align: center;
+}
