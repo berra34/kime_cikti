@@ -77,6 +77,7 @@ test('istemcinin çalıştırabildiği fonksiyonlar tam olarak beklenen listedir
     'authenticated create_group(text,text,timestamp with time zone,numeric)',
     'authenticated draw_names(uuid)',
     'authenticated get_group_gift_progress(uuid)',
+    'authenticated get_guess_progress(uuid)',
     'authenticated get_my_assignment(uuid)',
     'authenticated get_my_gift_status(uuid)',
     'authenticated get_my_guess(uuid)',
@@ -168,7 +169,7 @@ test('giriş yapmamış kişi hiçbir tabloya ve fonksiyona erişemez', async ()
     ['answer_anonymous_question', { p_message_id: drawn.id, p_answer: 'x' }],
     ['get_my_sent_questions', id], ['get_my_received_questions', id],
     ['get_my_gift_status', id], ['update_my_gift_status', { ...id, p_state: 'wrapped' }],
-    ['get_group_gift_progress', id],
+    ['get_group_gift_progress', id], ['get_guess_progress', id],
     ['start_guessing_phase', id], ['submit_guess', { ...id, p_guessed_giver_id: owner.id }],
     ['get_my_guess', id], ['reveal_matches', id], ['get_reveal_results', id],
   ]) {
@@ -206,6 +207,49 @@ test('farklı grupların verileri birbirine kapalı', async () => {
 test('fonksiyonlara fazladan kimlik parametresi eklenemez', async () => {
   const { error } = await member.client.rpc('get_my_assignment', { p_group_id: drawn.id, p_user_id: owner.id });
   assert.equal(error?.code, 'PGRST202');
+});
+
+test('get_guess_progress yalnızca grup sahibine tahmin aşamasında erişilebilir ve doğru sayım döner', async () => {
+  const g = await lobby(member, third);
+  const id = { p_group_id: g.id };
+
+  // lobby aşamasında sahip dahil erişilemez
+  assert.equal((await owner.client.rpc('get_guess_progress', id)).error?.message, 'INVALID_GROUP_STATUS');
+  assert.equal((await member.client.rpc('get_guess_progress', id)).error?.message, 'NOT_OWNER');
+  assert.equal((await stranger.client.rpc('get_guess_progress', id)).error?.message, 'NOT_OWNER');
+
+  // drawn aşamasında sahip dahil erişilemez
+  assert.equal((await draw(owner, g)).error, null);
+  assert.equal((await owner.client.rpc('get_guess_progress', id)).error?.message, 'INVALID_GROUP_STATUS');
+
+  // guessing aşamasına geç
+  await db.query(`update public.groups set gift_at = now() - interval '1 hour' where id = $1`, [g.id]);
+  assert.equal((await owner.client.rpc('start_guessing_phase', id)).error, null);
+
+  // guessing aşamasında sahip dışındakiler erişemez
+  assert.equal((await member.client.rpc('get_guess_progress', id)).error?.message, 'NOT_OWNER');
+  assert.equal((await stranger.client.rpc('get_guess_progress', id)).error?.message, 'NOT_OWNER');
+
+  // başlangıçta 0 / 3 ve yalnızca beklenen iki alan döner
+  const initial = await owner.client.rpc('get_guess_progress', id);
+  assert.equal(initial.error, null);
+  assert.deepEqual(initial.data, [{ submitted_count: 0, total_members: 3 }]);
+  assert.deepEqual(Object.keys(initial.data[0]).sort(), ['submitted_count', 'total_members']);
+
+  // tahmin eklendikçe sayım artar, aynı kişi güncelleyince çift sayılmaz
+  assert.equal((await member.client.rpc('submit_guess', { ...id, p_guessed_giver_id: owner.id })).error, null);
+  assert.deepEqual((await owner.client.rpc('get_guess_progress', id)).data, [{ submitted_count: 1, total_members: 3 }]);
+
+  assert.equal((await member.client.rpc('submit_guess', { ...id, p_guessed_giver_id: third.id })).error, null);
+  assert.deepEqual((await owner.client.rpc('get_guess_progress', id)).data, [{ submitted_count: 1, total_members: 3 }]);
+
+  assert.equal((await owner.client.rpc('submit_guess', { ...id, p_guessed_giver_id: member.id })).error, null);
+  assert.equal((await third.client.rpc('submit_guess', { ...id, p_guessed_giver_id: owner.id })).error, null);
+  assert.deepEqual((await owner.client.rpc('get_guess_progress', id)).data, [{ submitted_count: 3, total_members: 3 }]);
+
+  // revealed aşamasında tekrar kapanır
+  assert.equal((await owner.client.rpc('reveal_matches', id)).error, null);
+  assert.equal((await owner.client.rpc('get_guess_progress', id)).error?.message, 'INVALID_GROUP_STATUS');
 });
 
 // ---------- Eş zamanlılık: her yarış birden çok kez denenir ----------
