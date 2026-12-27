@@ -1,6 +1,11 @@
 import { supabase } from './supabase'
 import type { GuessMember, MyGuess, RevealResult } from '../types/guessing'
 
+export interface GuessProgress {
+  submitted_count: number
+  total_members: number
+}
+
 const ERROR_MESSAGES: Record<string, string> = {
   NOT_OWNER: 'Bu işlemi yalnızca grup sahibi yapabilir.',
   NOT_MEMBER: 'Bu grubun üyesi değilsiniz.',
@@ -65,6 +70,21 @@ export async function fetchMyGuess(groupId: string): Promise<MyGuess | null> {
   if (error) throw new Error(formatGuessingError(error))
   const rows = (data ?? []) as MyGuess[]
   return rows[0] ?? null
+}
+
+export async function fetchGuessProgress(groupId: string): Promise<GuessProgress | null> {
+  const { data, error } = await supabase.rpc('get_guess_progress', {
+    p_group_id: groupId,
+  })
+  if (error || !data) return null
+  const row = Array.isArray(data) ? data[0] : data
+  if (!row || row.submitted_count == null || row.total_members == null) {
+    return null
+  }
+  return {
+    submitted_count: Number(row.submitted_count),
+    total_members: Number(row.total_members),
+  }
 }
 
 export async function revealMatches(groupId: string): Promise<void> {
