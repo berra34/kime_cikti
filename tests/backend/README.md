@@ -10,4 +10,16 @@ npm run db:reset   # bütün migration'ları sıfırdan uygular
 npm test
 ```
 
+| Dosya | Kapsam |
+|---|---|
+| `k02-schema`, `k03-groups`, `k05-draw` | Şema kuralları, grup yönetimi, çekiliş |
+| `k07-messages`, `k07-security` | Soru-cevap akışı; gönderen gizliliği ve erişim |
+| `k08-gift-status` | Bireysel durumun gizliliği, toplu ilerleme |
+| `k09-guessing` | Tarih, aşama ve yetki kuralları, açıklama öncesi gizlilik, eş zamanlılık |
+| `k11-security` | Tablo ve RPC izin listesi, gruplar arası izolasyon, giriş yapmamış erişim, gizli anahtar taraması |
+
+Tek dosya çalıştırmak için: `node --test k09-guessing.test.js`
+
+Yeni bir RPC eklendiğinde `k11-security.test.js` içindeki izin listesi testi hata verir; fonksiyonu listeye ekleyin ve erişim testini yazın.
+
 `db:reset` yalnızca bilgisayarınızdaki yerel veritabanını siler, canlı projeye dokunmaz.
