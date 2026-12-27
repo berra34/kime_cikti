@@ -4,7 +4,18 @@ import { AlertCircle, ArrowLeft, Calendar, Check, Copy, Crown, Gift, Plus, Trash
 import { useAuth } from '../context/useAuth'
 import { addWishlistItem, getGroupById, getGroupMembers, getMyWishlist, removeWishlistItem } from '../lib/groupService'
 import { HintTemplates } from '../components/HintTemplates'
-import type { Group, GroupMember, WishlistItem, WishlistKind } from '../types'
+import { DrawPanel } from '../components/DrawPanel'
+import { GiftProgressPanel } from '../components/GiftProgressPanel'
+import { AnonymousQAPanel } from '../components/AnonymousQAPanel'
+import { GuessingPanel } from '../components/GuessingPanel'
+import type { Group, GroupMember, GroupStatus, WishlistItem, WishlistKind } from '../types'
+
+const STATUS_LABELS: Record<GroupStatus, string> = {
+  lobby: 'Lobi · Katılımcılar Bekleniyor',
+  drawn: 'Çekiliş Yapıldı · Hediye Hazırlığı',
+  guessing: 'Tahmin Aşaması Açık',
+  revealed: 'Sonuçlar Açıklandı',
+}
 
 export function GroupDetailPage() {
   const { user, loading: authLoading } = useAuth()
@@ -15,10 +26,10 @@ export function GroupDetailPage() {
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />
   if (!id) return <div className="py-16 text-center text-red-300">Grup bulunamadı.</div>
 
-  return <GroupDetailContent key={`${user.id}-${id}`} id={id} />
+  return <GroupDetailContent key={`${user.id}-${id}`} id={id} currentUserId={user.id} />
 }
 
-function GroupDetailContent({ id }: { id: string }) {
+function GroupDetailContent({ id, currentUserId }: { id: string; currentUserId: string }) {
   const [group, setGroup] = useState<Group | null>(null)
   const [members, setMembers] = useState<GroupMember[]>([])
   const [wishlist, setWishlist] = useState<WishlistItem[]>([])
@@ -53,7 +64,12 @@ function GroupDetailContent({ id }: { id: string }) {
   if (loading) return <div className="py-16 text-center text-emerald-200/70">Grup yükleniyor...</div>
   if (!group) return <div className="py-16 text-center text-red-300">{error || 'Grup bulunamadı.'}</div>
 
+  const isOwner = group.owner_id === currentUserId
   const inviteUrl = `${window.location.origin}/join/${group.invite_code}`
+
+  const handleStatusChange = (nextStatus: GroupStatus) => {
+    setGroup((prev) => (prev ? { ...prev, status: nextStatus } : prev))
+  }
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(inviteUrl)
@@ -86,6 +102,7 @@ function GroupDetailContent({ id }: { id: string }) {
       setError(err instanceof Error ? err.message : 'İpucu silinemedi.')
     }
   }
+
   const wanted = wishlist.filter((x) => x.kind === 'wanted')
   const unwanted = wishlist.filter((x) => x.kind === 'unwanted')
 
@@ -105,7 +122,12 @@ function GroupDetailContent({ id }: { id: string }) {
 
       <div className="rounded-3xl bg-pine-900/80 border border-emerald-800/70 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white">{group.name}</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">{group.name}</h1>
+            <span className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-200">
+              {STATUS_LABELS[group.status]}
+            </span>
+          </div>
           <div className="flex flex-wrap gap-4 text-xs text-emerald-200/80">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
@@ -125,6 +147,34 @@ function GroupDetailContent({ id }: { id: string }) {
           {copied ? 'Davet Linki Kopyalandı!' : `Davet Kodunu Kopyala (${group.invite_code})`}
         </button>
       </div>
+
+      {/* Çekiliş ve Tahmin Oyunu */}
+      <div className="grid lg:grid-cols-2 gap-6 items-start justify-items-center">
+        <DrawPanel
+          groupId={group.id}
+          status={group.status}
+          isOwner={isOwner}
+          onStatusChange={handleStatusChange}
+        />
+        {group.status !== 'lobby' && (
+          <GuessingPanel
+            groupId={group.id}
+            currentUserId={currentUserId}
+            status={group.status}
+            isOwner={isOwner}
+            giftAt={group.gift_at}
+            onStatusChange={handleStatusChange}
+          />
+        )}
+      </div>
+
+      {/* Hediye İlerleme ve Anonim Soru-Cevap (Çekilişten sonra aktif) */}
+      {group.status !== 'lobby' && (
+        <div className="grid lg:grid-cols-2 gap-6 items-start justify-items-center">
+          <GiftProgressPanel groupId={group.id} />
+          <AnonymousQAPanel groupId={group.id} />
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="rounded-3xl bg-pine-900/70 border border-emerald-800/70 p-5 space-y-4">

@@ -19,7 +19,61 @@ interface GuessingPanelProps {
   currentUserId: string
   status: GuessingGroupStatus
   isOwner: boolean
+  giftAt?: string
   onStatusChange?: (nextStatus: GuessingGroupStatus) => void
+}
+
+function getCountdownParts(targetIso: string) {
+  const diff = Math.max(0, new Date(targetIso).getTime() - Date.now())
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24)
+  const minutes = Math.floor((diff / (1000 * 60)) % 60)
+  const seconds = Math.floor((diff / 1000) % 60)
+  return { diff, days, hours, minutes, seconds }
+}
+
+function GiftCountdown({ giftAt }: { giftAt: string }) {
+  const [timeLeft, setTimeLeft] = useState(() => getCountdownParts(giftAt))
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setTimeLeft(getCountdownParts(giftAt))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [giftAt])
+
+  if (timeLeft.diff <= 0) {
+    return (
+      <div className="mb-4 rounded-2xl border border-amber-300/40 bg-amber-500/15 px-3.5 py-2.5 text-center text-xs font-semibold text-amber-200">
+        Hediye günü geldi! Tahmin ve eşleşme açıklaması zamanı.
+      </div>
+    )
+  }
+
+  const units = [
+    { label: 'Gün', value: timeLeft.days },
+    { label: 'Saat', value: timeLeft.hours },
+    { label: 'Dk', value: timeLeft.minutes },
+    { label: 'Sn', value: timeLeft.seconds },
+  ]
+
+  return (
+    <div className="mb-4 rounded-2xl border border-emerald-500/30 bg-[#091c15]/75 p-3">
+      <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-amber-200/90">
+        Hediye Gününe Geri Sayım
+      </p>
+      <div className="grid grid-cols-4 gap-2 text-center">
+        {units.map((u) => (
+          <div key={u.label} className="rounded-xl border border-emerald-700/40 bg-[#143628]/80 py-1.5">
+            <div className="text-base font-bold text-[#fff8f0]">
+              {String(u.value).padStart(2, '0')}
+            </div>
+            <div className="text-[10px] text-emerald-200/70">{u.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 export function GuessingPanel({
@@ -27,12 +81,14 @@ export function GuessingPanel({
   currentUserId,
   status,
   isOwner,
+  giftAt,
   onStatusChange,
 }: GuessingPanelProps) {
   const [members, setMembers] = useState<GuessMember[]>([])
   const [myGuess, setMyGuess] = useState<MyGuess | null>(null)
   const [selectedGiverId, setSelectedGiverId] = useState('')
   const [results, setResults] = useState<RevealResult[]>([])
+  const [revealCount, setRevealCount] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -107,6 +163,7 @@ export function GuessingPanel({
       onStatusChange?.('revealed')
       const revealRows = await fetchRevealResults(groupId)
       setResults(revealRows)
+      setRevealCount(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Eşleşmeler açıklanamadı.')
     } finally {
@@ -116,6 +173,9 @@ export function GuessingPanel({
 
   const candidates = members.filter((m) => m.user_id !== currentUserId)
   const winners = results.filter((r) => r.is_correct)
+  const guessedIds = new Set(results.map((r) => r.guessed_giver_id).filter(Boolean))
+  const mysteryGivers = results.filter((r) => !guessedIds.has(r.actual_giver_id))
+  const visibleResults = revealCount === null ? results : results.slice(0, revealCount)
 
   if (status === 'lobby') {
     return null
@@ -139,9 +199,10 @@ export function GuessingPanel({
         <h2 className="mb-2 text-center text-2xl font-bold text-[#fff8f0]">
           Hediye Günü Tahmin Oyunu
         </h2>
-        <p className="mb-5 text-center text-sm text-emerald-100/80">
+        <p className="mb-4 text-center text-sm text-emerald-100/80">
           Tahmin aşaması hediye günü geldiğinde sunucu saatine göre grup sahibi tarafından başlatılır.
         </p>
+        {giftAt && <GiftCountdown giftAt={giftAt} />}
         {error && (
           <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-2 text-sm text-red-200">
             {error}
@@ -172,9 +233,10 @@ export function GuessingPanel({
         <h2 className="mb-1 text-center text-2xl font-bold text-[#fff8f0]">
           Sence Hediyeni Kim Aldı?
         </h2>
-        <p className="mb-5 text-center text-xs text-emerald-100/75">
+        <p className="mb-4 text-center text-xs text-emerald-100/75">
           Sonuçlar açıklanana kadar diğer tahminler ve gerçek eşleşmeler gizli tutulur.
         </p>
+        {giftAt && <GiftCountdown giftAt={giftAt} />}
 
         {error && (
           <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-2 text-sm text-red-200">
@@ -249,21 +311,67 @@ export function GuessingPanel({
         </div>
       )}
 
-      <div className="mb-4 rounded-2xl border border-amber-200/40 bg-[#091c15]/75 p-3.5 text-sm">
-        <span className="font-semibold text-amber-200">
-          Doğru Tahmin Edenler ({winners.length}):
-        </span>{' '}
-        {winners.length > 0 ? (
-          <span className="text-emerald-200">
-            {winners.map((w) => w.receiver_name).join(', ')}
-          </span>
-        ) : (
-          <span className="text-emerald-100/70">Bu yıl kimse doğru tahmin edemedi.</span>
+      <div className="mb-4 space-y-2 rounded-2xl border border-amber-200/40 bg-[#091c15]/75 p-3.5 text-sm">
+        <div>
+          <span className="font-semibold text-amber-200">
+            Doğru Tahmin Edenler ({winners.length}):
+          </span>{' '}
+          {winners.length > 0 ? (
+            <span className="text-emerald-200">
+              {winners.map((w) => w.receiver_name).join(', ')}
+            </span>
+          ) : (
+            <span className="text-emerald-100/70">Bu yıl kimse doğru tahmin edemedi.</span>
+          )}
+        </div>
+        {winners.length > 0 && (
+          <p className="text-xs text-amber-200/90">
+            Ödül · Süper Dedektif: {winners.map((w) => w.receiver_name).join(', ')}
+          </p>
+        )}
+        {mysteryGivers.length > 0 && (
+          <p className="text-xs text-emerald-200/85">
+            Ödül · Gizli Noel Baba (Kimsenin tahmin edemediği):{' '}
+            {mysteryGivers.map((m) => m.actual_giver_name).join(', ')}
+          </p>
         )}
       </div>
 
+      {results.length > 1 && (
+        <div className="mb-3 flex justify-end gap-2">
+          {revealCount === null ? (
+            <button
+              type="button"
+              onClick={() => setRevealCount(1)}
+              className="rounded-lg border border-amber-200/30 bg-[#091c15]/80 px-3 py-1 text-xs font-medium text-amber-200 hover:bg-[#143628]"
+            >
+              Sırayla Aç
+            </button>
+          ) : (
+            <>
+              {revealCount < results.length && (
+                <button
+                  type="button"
+                  onClick={() => setRevealCount((c) => (c === null ? results.length : c + 1))}
+                  className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-semibold text-[#fff8f0] hover:bg-emerald-600"
+                >
+                  Sıradakini Aç ({revealCount}/{results.length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setRevealCount(null)}
+                className="rounded-lg border border-emerald-500/35 px-3 py-1 text-xs text-emerald-200 hover:bg-emerald-950"
+              >
+                Tümünü Göster
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       <ul className="space-y-2.5">
-        {results.map((r) => (
+        {visibleResults.map((r) => (
           <li
             key={r.receiver_id}
             className="rounded-2xl border border-emerald-500/25 bg-[#091c15]/65 p-3.5 text-sm"
