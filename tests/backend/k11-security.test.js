@@ -72,13 +72,25 @@ test('istemcinin çalıştırabildiği fonksiyonlar tam olarak beklenen listedir
     order by 1`);
   assert.deepEqual(rows.map((r) => r.f), [
     'authenticated add_exclusion(uuid,uuid,uuid)',
+    'authenticated answer_anonymous_question(uuid,text)',
+    'authenticated ask_anonymous_question(uuid,text)',
     'authenticated create_group(text,text,timestamp with time zone,numeric)',
     'authenticated draw_names(uuid)',
+    'authenticated get_group_gift_progress(uuid)',
     'authenticated get_my_assignment(uuid)',
+    'authenticated get_my_gift_status(uuid)',
+    'authenticated get_my_guess(uuid)',
+    'authenticated get_my_received_questions(uuid)',
+    'authenticated get_my_sent_questions(uuid)',
+    'authenticated get_reveal_results(uuid)',
     'authenticated join_group(text,text)',
     'authenticated private.is_member(uuid)',
     'authenticated private.is_owner(uuid)',
     'authenticated remove_exclusion(uuid,uuid,uuid)',
+    'authenticated reveal_matches(uuid)',
+    'authenticated start_guessing_phase(uuid)',
+    'authenticated submit_guess(uuid,uuid)',
+    'authenticated update_my_gift_status(uuid,text)',
   ]);
 });
 
@@ -152,6 +164,13 @@ test('giriş yapmamış kişi hiçbir tabloya ve fonksiyona erişemez', async ()
   for (const [name, args] of [
     ['draw_names', id], ['get_my_assignment', id], ['add_exclusion', pair], ['remove_exclusion', pair],
     ['join_group', { p_invite_code: drawn.invite_code, p_display_name: 'X' }],
+    ['ask_anonymous_question', { ...id, p_question: 'x' }],
+    ['answer_anonymous_question', { p_message_id: drawn.id, p_answer: 'x' }],
+    ['get_my_sent_questions', id], ['get_my_received_questions', id],
+    ['get_my_gift_status', id], ['update_my_gift_status', { ...id, p_state: 'wrapped' }],
+    ['get_group_gift_progress', id],
+    ['start_guessing_phase', id], ['submit_guess', { ...id, p_guessed_giver_id: owner.id }],
+    ['get_my_guess', id], ['reveal_matches', id], ['get_reveal_results', id],
   ]) {
     assert.equal((await anon.rpc(name, args)).error?.code, '42501', name);
   }
