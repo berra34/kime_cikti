@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { createDrawnGroup, createGroup, db, newUser, whileLocked } from './helpers.js';
+import { createDrawnGroup, createGroup, db, joinGroup, newUser, whileLocked } from './helpers.js';
 
 let members, outsider;
 before(async () => {
@@ -83,6 +83,46 @@ test('tahmin aşaması başladıktan sonra hediye tarihi değiştirilemez', asyn
   const { data } = await members[0].client.from('groups')
     .update({ gift_at: '2099-01-01T00:00:00Z' }).eq('id', group.id).select();
   assert.deepEqual(data, []);
+});
+
+test('çekilişten sonra sahip hediye tarihini öne çekip eşleşmeleri erken açamaz', async () => {
+  const { group } = await createDrawnGroup(members);
+  const c = members[0].client;
+  const move = (values) => c.from('groups').update(values).eq('id', group.id).select('name, gift_at');
+  const current = new Date(group.gift_at).getTime();
+  for (const time of [0, Date.now() - 1000, current - 1000]) {
+    const { error } = await move({ name: 'Yeni', gift_at: new Date(time).toISOString() });
+    assert.equal(error?.message, 'GIFT_DATE_ONLY_FORWARD');
+  }
+  assert.equal((await start(members[0], group)).error?.message, 'GIFT_DATE_NOT_REACHED');
+
+  // Aynı tarih, ileri tarih ve diğer ayarlar hâlâ değiştirilebilir.
+  for (const values of [{ gift_at: group.gift_at }, { gift_at: new Date(current + 86_400_000).toISOString() }, { name: 'Yeni' }]) {
+    const { data, error } = await move(values);
+    assert.equal(error, null);
+    assert.equal(data.length, 1);
+  }
+  assert.equal((await move({ gift_at: group.gift_at })).error?.message, 'GIFT_DATE_ONLY_FORWARD');
+});
+
+test('çekilişten önce hediye tarihi iki yöne de değiştirilebilir', async () => {
+  const lobby = await createGroup(members[0]);
+  for (const days of [10, 2]) {
+    const gift_at = new Date(Date.now() + days * 86_400_000).toISOString();
+    const { data, error } = await members[0].client.from('groups').update({ gift_at }).eq('id', lobby.id).select('gift_at');
+    assert.equal(error, null);
+    assert.equal(new Date(data[0].gift_at).toISOString(), gift_at);
+  }
+});
+
+test('çekiliş sürerken tarihi öne çekme isteği bekler ve reddedilir', async () => {
+  const group = await createGroup(members[0]);
+  await Promise.all(members.slice(1).map((m) => joinGroup(m, group)));
+  const { blocked, result } = await whileLocked(
+    members[0], 'select public.draw_names($1)', [group.id],
+    () => members[0].client.from('groups').update({ gift_at: new Date(0).toISOString() }).eq('id', group.id).select());
+  assert.ok(blocked);
+  assert.equal(result.error?.message, 'GIFT_DATE_ONLY_FORWARD');
 });
 
 // ---------- Yetki ----------

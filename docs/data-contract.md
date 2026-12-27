@@ -73,7 +73,7 @@ await supabase.rpc('join_group', { p_invite_code, p_display_name })
 
 | Tablo | Kim neyi yapabilir |
 |---|---|
-| `groups` | Üyeler okur. Sahibi `name`, `budget`, `gift_at` alanlarını `lobby` ve `drawn` durumunda değiştirir |
+| `groups` | Üyeler okur. Sahibi `name`, `budget`, `gift_at` alanlarını `lobby` ve `drawn` durumunda değiştirir. Çekilişten sonra `gift_at` yalnızca ileri alınabilir (`GIFT_DATE_ONLY_FORWARD`) |
 | `group_members` | Üyeler birbirini okur. Herkes yalnızca kendi `display_name` alanını değiştirir |
 | `wishlists` | Herkes yalnızca kendi satırlarını okur, ekler, değiştirir ve siler. `user_id` göndermeyin, otomatik dolar |
 | `exclusions` | Yalnızca grup sahibi okur |
@@ -158,6 +158,7 @@ Tahmin yapmayan kişinin `guessed_*` alanları `null`, `is_correct` değeri `fal
 | `message: INVALID_QUESTION_LENGTH`, `INVALID_ANSWER_LENGTH` | Metin 1-500 karakter değil (`code: 23514`) |
 | `message: INVALID_GIFT_STATE` | Geçersiz hazırlık durumu (`code: 23514`) |
 | `message: GIFT_DATE_NOT_REACHED` | Hediye tarihi henüz gelmedi |
+| `message: GIFT_DATE_ONLY_FORWARD` | Çekilişten sonra hediye tarihi öne çekilemez |
 | `message: INVALID_GROUP_STATUS` | Grup bu geçiş için doğru aşamada değil |
 | `message: GUESSING_NOT_STARTED` | Tahmin aşaması başlamadı |
 | `message: GUESSING_LOCKED` | Eşleşmeler açıklandı, tahmin değiştirilemez |
