@@ -121,11 +121,25 @@ export function GuessingPanel({
     return null
   }
 
+  const topbar = (label: string) => (
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <span className="rounded-full border border-amber-200/30 bg-red-900/40 px-3 py-1 text-xs font-bold text-amber-200">
+        Tahmin Oyunu
+      </span>
+      <span className="rounded-full border border-emerald-400/35 bg-emerald-900/50 px-2.5 py-1 text-[11px] font-semibold text-emerald-100">
+        {label}
+      </span>
+    </div>
+  )
+
   if (status === 'drawn') {
     return (
-      <section className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900/85 p-6 text-white shadow-xl">
-        <h2 className="text-xl font-bold text-amber-200 mb-2">Hediye Günü Tahmin Oyunu</h2>
-        <p className="text-sm text-slate-300 mb-4">
+      <section className="w-full max-w-lg rounded-3xl border border-red-800/50 bg-[#102a20]/90 p-6 text-[#fff8f0] shadow-2xl">
+        {topbar('Beklemede')}
+        <h2 className="mb-2 text-center text-2xl font-bold text-[#fff8f0]">
+          Hediye Günü Tahmin Oyunu
+        </h2>
+        <p className="mb-5 text-center text-sm text-emerald-100/80">
           Tahmin aşaması hediye günü geldiğinde sunucu saatine göre grup sahibi tarafından başlatılır.
         </p>
         {error && (
@@ -138,12 +152,12 @@ export function GuessingPanel({
             type="button"
             disabled={loading}
             onClick={handleStartGuessing}
-            className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+            className="w-full rounded-xl border border-amber-200/35 bg-gradient-to-r from-[#d62828] to-[#9b111e] px-4 py-3 text-sm font-bold text-[#fff8f0] shadow-lg transition hover:opacity-95 disabled:opacity-50"
           >
             {loading ? 'Başlatılıyor...' : 'Tahmin Aşamasını Başlat'}
           </button>
         ) : (
-          <p className="text-xs text-slate-400">
+          <p className="rounded-xl border border-emerald-500/25 bg-[#091c15]/60 p-3 text-center text-xs text-emerald-100/70">
             Grup sahibinin tahmin aşamasını başlatması bekleniyor.
           </p>
         )}
@@ -153,9 +167,12 @@ export function GuessingPanel({
 
   if (status === 'guessing') {
     return (
-      <section className="w-full max-w-lg rounded-2xl border border-amber-500/40 bg-slate-900/85 p-6 text-white shadow-xl">
-        <h2 className="text-xl font-bold text-amber-200 mb-1">Sence Hediyeni Kim Aldı?</h2>
-        <p className="text-xs text-slate-400 mb-4">
+      <section className="w-full max-w-lg rounded-3xl border border-red-800/50 bg-[#102a20]/90 p-6 text-[#fff8f0] shadow-2xl">
+        {topbar('Tahminler Açık')}
+        <h2 className="mb-1 text-center text-2xl font-bold text-[#fff8f0]">
+          Sence Hediyeni Kim Aldı?
+        </h2>
+        <p className="mb-5 text-center text-xs text-emerald-100/75">
           Sonuçlar açıklanana kadar diğer tahminler ve gerçek eşleşmeler gizli tutulur.
         </p>
 
@@ -165,11 +182,11 @@ export function GuessingPanel({
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-[#091c15]/70 p-4">
           <select
             value={selectedGiverId}
             onChange={(e) => setSelectedGiverId(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
+            className="w-full rounded-lg border border-emerald-500/35 bg-[#143628] px-3 py-2.5 text-sm text-[#fff8f0] focus:border-amber-200 focus:outline-none"
           >
             <option value="">Bir grup üyesi seç...</option>
             {candidates.map((m) => (
@@ -183,7 +200,7 @@ export function GuessingPanel({
             type="button"
             disabled={loading}
             onClick={handleSubmitGuess}
-            className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+            className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-[#fff8f0] shadow hover:bg-emerald-600 disabled:opacity-50"
           >
             {loading
               ? 'Kaydediliyor...'
@@ -193,7 +210,7 @@ export function GuessingPanel({
           </button>
 
           {myGuess && (
-            <p className="rounded-lg bg-emerald-950/50 px-3 py-2 text-xs text-emerald-200">
+            <p className="rounded-lg border border-emerald-500/30 bg-emerald-950/60 px-3 py-2 text-xs text-emerald-200">
               Tahminin kaydedildi:{' '}
               <strong>
                 {members.find((m) => m.user_id === myGuess.guessed_giver_id)
@@ -204,12 +221,12 @@ export function GuessingPanel({
         </div>
 
         {isOwner && (
-          <div className="mt-5 border-t border-slate-700 pt-4">
+          <div className="mt-5 border-t border-emerald-500/25 pt-4">
             <button
               type="button"
               disabled={loading}
               onClick={handleReveal}
-              className="w-full rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-50"
+              className="w-full rounded-xl border border-amber-200/35 bg-gradient-to-r from-[#d62828] to-[#9b111e] px-4 py-3 text-sm font-bold text-[#fff8f0] shadow-lg transition hover:opacity-95 disabled:opacity-50"
             >
               {loading ? 'Açıklanıyor...' : 'Tahminleri Kilitle ve Eşleşmeleri Açıkla'}
             </button>
@@ -220,8 +237,11 @@ export function GuessingPanel({
   }
 
   return (
-    <section className="w-full max-w-lg rounded-2xl border border-emerald-700/60 bg-slate-900/85 p-6 text-white shadow-xl">
-      <h2 className="text-xl font-bold text-amber-200 mb-2">Eşleşmeler ve Tahmin Sonuçları</h2>
+    <section className="w-full max-w-lg rounded-3xl border border-red-800/50 bg-[#102a20]/90 p-6 text-[#fff8f0] shadow-2xl">
+      {topbar('Sonuçlar Açıklandı')}
+      <h2 className="mb-4 text-center text-2xl font-bold text-[#fff8f0]">
+        Eşleşmeler ve Tahmin Sonuçları
+      </h2>
 
       {error && (
         <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/60 px-3 py-2 text-sm text-red-200">
@@ -229,7 +249,7 @@ export function GuessingPanel({
         </div>
       )}
 
-      <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-950/30 p-3 text-sm">
+      <div className="mb-4 rounded-2xl border border-amber-200/40 bg-[#091c15]/75 p-3.5 text-sm">
         <span className="font-semibold text-amber-200">
           Doğru Tahmin Edenler ({winners.length}):
         </span>{' '}
@@ -238,7 +258,7 @@ export function GuessingPanel({
             {winners.map((w) => w.receiver_name).join(', ')}
           </span>
         ) : (
-          <span className="text-slate-300">Bu yıl kimse doğru tahmin edemedi.</span>
+          <span className="text-emerald-100/70">Bu yıl kimse doğru tahmin edemedi.</span>
         )}
       </div>
 
@@ -246,23 +266,24 @@ export function GuessingPanel({
         {results.map((r) => (
           <li
             key={r.receiver_id}
-            className="rounded-xl border border-slate-700 bg-slate-950/60 p-3 text-sm"
+            className="rounded-2xl border border-emerald-500/25 bg-[#091c15]/65 p-3.5 text-sm"
           >
-            <div className="flex items-center justify-between">
-              <span>
-                <strong>{r.actual_giver_name}</strong> → <strong>{r.receiver_name}</strong>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#fff8f0]">
+                <strong className="text-amber-100">{r.actual_giver_name}</strong> →{' '}
+                <strong className="text-amber-100">{r.receiver_name}</strong>
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   r.is_correct
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-emerald-700 text-[#fff8f0]'
+                    : 'border border-red-700/40 bg-red-950/50 text-red-200'
                 }`}
               >
                 {r.is_correct ? 'Doğru Bildi' : 'Bilemedi'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1.5 text-xs text-emerald-100/65">
               {r.receiver_name}&apos;in tahmini:{' '}
               {r.guessed_giver_name ?? 'Tahmin yapmadı'}
             </p>
